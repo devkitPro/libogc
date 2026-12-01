@@ -2796,6 +2796,22 @@ void VIDEO_SetBlack(bool black)
 	_CPU_ISR_Restore(level);
 }
 
+/* The panic renderer uses the configured XFB dimensions and 16-pixel stride. */
+bool __VIGetPanicFramebufferSize(unsigned *width, unsigned *height, unsigned *stride)
+{
+	unsigned w = HorVer.fbSizeX;
+	unsigned h = HorVer.fbSizeY;
+	unsigned line = (w + 15) & ~15u;
+	/* The panic XFB occupies the final 1 MiB of MEM1. */
+	if (w < 160 || h < 160 || w > 720 || h > 576 || line * h * 2 > 0x100000) {
+		return false;
+	}
+	*width = w;
+	*height = h;
+	*stride = line * 2;
+	return true;
+}
+
 u32 VIDEO_GetNextField(void)
 {
 	u32 level,nextfield;

@@ -409,6 +409,32 @@ u32 SYS_InitFont(sys_fontheader *font_data);
 void SYS_GetFontTexture(s32 c,void **image,s32 *xpos,s32 *ypos,s32 *width);
 void SYS_GetFontTexel(s32 c,void *image,s32 pos,s32 stride,s32 *width);
 void SYS_ResetSystem(s32 reset,u32 reset_code,s32 force_menu);
+
+/*! \brief Initial display for the default panic handler. */
+typedef enum {
+	SYS_PANIC_VIEW_DETAILS, /*!< Show the text details first. */
+	SYS_PANIC_VIEW_QR,      /*!< Show the QR code first. */
+} sys_panic_view;
+
+/*! \fn void SYS_SetPanicDefaultView(sys_panic_view view)
+\brief Select the initial display in the default panic handler.
+
+The text screen is shown first by default and is used if the QR view cannot
+fit in the framebuffer. The application must have enabled video before the
+panic for either view to be visible. The QR code contains the exception ID, registers,
+thread address and stack return addresses. DSI exceptions also include DAR
+and DSISR. Keep the matching unstripped ELF to resolve the addresses.
+
+Press RESET briefly or Y on an initialized GameCube controller to change
+screens. Hold RESET for about one second or press Z to reload. The display
+alternates every 15 seconds until one of these controls is used. This gives
+systems like Wii mini access to both screens. An existing reload timeout
+still applies.
+
+\param[in] view Initial panic view. The default is SYS_PANIC_VIEW_DETAILS.
+\note This setting does not affect custom panic handlers.
+*/
+void SYS_SetPanicDefaultView(sys_panic_view view);
 void SYS_RegisterResetFunc(sys_resetinfo *info);
 void SYS_UnregisterResetFunc(sys_resetinfo *info);
 
