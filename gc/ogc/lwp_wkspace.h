@@ -10,7 +10,7 @@ extern "C" {
 
 extern heap_cntrl __wkspace_heap;
 
-void __lwp_wkspace_init(u32 size);
+void __lwp_wkspace_init(void);
 
 #ifdef __cplusplus
 	}
