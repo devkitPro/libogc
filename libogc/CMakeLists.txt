@@ -44,7 +44,12 @@ add_library(ogc STATIC
 	texconv.c
 	sys_report.c
 	default_panic.c
+	panic_qr.c
+	panic_qr_encoder.c
 )
+
+# The panic path cannot safely invoke assert's reporting and abort machinery.
+set_source_files_properties(panic_qr_encoder.c PROPERTIES COMPILE_DEFINITIONS NDEBUG)
 
 if(NINTENDO_GAMECUBE)
 
