@@ -69,7 +69,6 @@ distribution.
 #if defined(HW_RVL)
 #define SYSMEM2_SIZE				0x04000000
 #endif
-#define KERNEL_HEAP					(64*1024)
 
 // SRAM bits
 #define SRAM_VIDEO_MODE_BITS		0x03
@@ -1081,7 +1080,7 @@ void SYS_Init(void)
 	KThreadInit();
 	KIrqInit();
 
-	__lwp_wkspace_init(KERNEL_HEAP);
+	__lwp_wkspace_init();
 	__lwp_queue_init_empty(&sys_reset_func_queue);
 	__exi_init();
 	__sram_init();
