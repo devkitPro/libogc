@@ -27,13 +27,12 @@ int accept(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
 	int fd = __alloc_handle(dev);
 	if(fd < 0) {
 		net_close(ret);
-		errno = ENFILE;
+		// __alloc_handle() already sets errno
 		return -1;
 	}
 
 	__handle *handle = __get_handle(fd);
-	handle->device = dev;
-	handle->fileStruct = ((void *)handle) + sizeof(__handle);
+	// __alloc_handle() already sets handle->device and handle->fileStruct
 	*(Handle*)handle->fileStruct = ret;
 
 	return fd;
