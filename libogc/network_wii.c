@@ -849,6 +849,12 @@ s32 net_sendto(s32 s, const void *data, s32 len, u32 flags, struct sockaddr *to,
 	if (net_ip_top_fd < 0) return -ENXIO;
 	if (tolen > 28) return -EOVERFLOW;
 	
+	if (to) {
+		// IOS only takes its own 8 byte sockaddr_in (like net_bind/net_connect)
+		if (tolen < sizeof(struct wii_sockaddr_in)) return -EINVAL;
+		tolen = sizeof(struct wii_sockaddr_in);
+	}
+
 	s32 blockSize = len > maxblocksize ? maxblocksize : len;
 	message_buf = net_malloc(blockSize);
 	if (message_buf == NULL) {
@@ -863,11 +869,7 @@ s32 net_sendto(s32 s, const void *data, s32 len, u32 flags, struct sockaddr *to,
 			blockSize = maxblocksize;
 		
 		debug_printf("net_sendto(%d, %p, %d, %d, %p, %d)\n", s, data+ret, blockSize, flags, to, tolen);
-		if (to && to->sa_len != tolen) {
-			debug_printf("warning: to->sa_len was %d, setting to %d\n",	to->sa_len, tolen);
-			to->sa_len = tolen;
-		}
-		
+
 		memset(params, 0, sizeof(struct sendto_params));
 		memcpy(message_buf, data+ret, blockSize);   // ensure message buf is aligned
 		
@@ -875,7 +877,8 @@ s32 net_sendto(s32 s, const void *data, s32 len, u32 flags, struct sockaddr *to,
 		params->flags = flags;
 		if (to) {
 			params->has_destaddr = 1;
-			memcpy(params->destaddr, to, to->sa_len);
+			memcpy(params->destaddr, to, tolen);
+			params->destaddr[0] = tolen; // sin_len, the caller's struct stays untouched
 		} else {
 			params->has_destaddr = 0;
 		}
@@ -885,7 +888,7 @@ s32 net_sendto(s32 s, const void *data, s32 len, u32 flags, struct sockaddr *to,
 		
 		if(sent <= 0)
 		{
-			ret = sent;
+			if (ret == 0) ret = sent; // report the bytes already sent
 			break;
 		}
 		
@@ -910,9 +913,12 @@ s32 net_recvfrom(s32 s, void *mem, s32 len, u32 flags, struct sockaddr *from, so
 	if (net_ip_top_fd < 0) return -ENXIO;
 	if (len<=0) return -EINVAL;
 
-	if (fromlen && from->sa_len != *fromlen) {
-		debug_printf("warning: from->sa_len was %d, setting to %d\n",from->sa_len, *fromlen);
-		from->sa_len = *fromlen;
+	// IOS only takes its own 8 byte sockaddr_in
+	socklen_t ioslen = 0;
+	if (from && fromlen) {
+		if (*fromlen < sizeof(struct wii_sockaddr_in)) return -EINVAL;
+		ioslen = sizeof(struct wii_sockaddr_in);
+		from->sa_len = ioslen;
 	}
 	
 	s32 blockSize = len > maxblocksize ? maxblocksize : len;
@@ -934,14 +940,14 @@ s32 net_recvfrom(s32 s, void *mem, s32 len, u32 flags, struct sockaddr *from, so
 		params[0] = s;
 		params[1] = flags;
 
-		s32 received = _net_convert_error(IOS_IoctlvFormat(__net_hid, net_ip_top_fd, IOCTLV_SO_RECVFROM,	"d:dd", params, 8, message_buf, blockSize, from, (fromlen?*fromlen:0)));
+		s32 received = _net_convert_error(IOS_IoctlvFormat(__net_hid, net_ip_top_fd, IOCTLV_SO_RECVFROM,	"d:dd", params, 8, message_buf, blockSize, from, ioslen));
 		debug_printf("net_recvfrom returned %d\n", received);
 		
 		//connection closed(0) or error(<0)
 		if(received <= 0)
 		{
 			if (fromlen && from) *fromlen = from->sa_len;
-			ret = received;
+			if (ret == 0) ret = received; // keep what was already received
 			break;
 		}
 		
