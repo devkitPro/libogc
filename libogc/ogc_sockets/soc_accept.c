@@ -23,7 +23,6 @@ int accept(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
 		return -1;
 	}
 
-	// take a handle only for a real connection, a failed (EAGAIN) accept must not use one
 	int fd = __alloc_handle(dev);
 	if(fd < 0) {
 		net_close(ret);
