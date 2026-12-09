@@ -853,6 +853,7 @@ s32 net_sendto(s32 s, const void *data, s32 len, u32 flags, struct sockaddr *to,
 		// IOS only takes its own 8 byte sockaddr_in (like net_bind/net_connect)
 		if (tolen < sizeof(struct wii_sockaddr_in)) return -EINVAL;
 		tolen = sizeof(struct wii_sockaddr_in);
+		to->sa_len = tolen;
 	}
 
 	s32 blockSize = len > maxblocksize ? maxblocksize : len;
@@ -878,7 +879,6 @@ s32 net_sendto(s32 s, const void *data, s32 len, u32 flags, struct sockaddr *to,
 		if (to) {
 			params->has_destaddr = 1;
 			memcpy(params->destaddr, to, tolen);
-			params->destaddr[0] = tolen; // sin_len, the caller's struct stays untouched
 		} else {
 			params->has_destaddr = 0;
 		}
@@ -888,7 +888,8 @@ s32 net_sendto(s32 s, const void *data, s32 len, u32 flags, struct sockaddr *to,
 		
 		if(sent <= 0)
 		{
-			if (ret == 0) ret = sent; // report the bytes already sent
+			// nothing sent yet: report the error, otherwise report the bytes sent
+			if (ret == 0) ret = sent;
 			break;
 		}
 		
@@ -947,7 +948,8 @@ s32 net_recvfrom(s32 s, void *mem, s32 len, u32 flags, struct sockaddr *from, so
 		if(received <= 0)
 		{
 			if (fromlen && from) *fromlen = from->sa_len;
-			if (ret == 0) ret = received; // keep what was already received
+			// nothing received yet: report the error, otherwise report the bytes received
+			if (ret == 0) ret = received;
 			break;
 		}
 		
