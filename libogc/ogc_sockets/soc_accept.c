@@ -17,13 +17,15 @@ int accept(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
 		return -1;
 	}
 
-	int fd = __alloc_handle(dev);
-	if(fd < 0) return fd;
-
-
 	int ret = net_accept(sockfd, addr, addrlen);
 	if (ret < 0 ) {
 		errno = -ret;
+		return -1;
+	}
+
+	int fd = __alloc_handle(dev);
+	if(fd < 0) {
+		net_close(ret);
 		return -1;
 	}
 
