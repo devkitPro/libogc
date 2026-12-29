@@ -76,6 +76,16 @@ void wiiuse_handshake_expansion_start(struct wiimote_t *wm)
 	wiiuse_handshake_expansion(wm, NULL, 0);
 }
 
+static void wiiuse_handshake_expansion_abort(struct wiimote_t *wm,ubyte *buf)
+{
+	if(!WIIMOTE_IS_SET(wm,WIIMOTE_STATE_EXP_HANDSHAKE)) return;
+
+	if(buf) __lwp_wkspace_free(buf);
+	WIIMOTE_DISABLE_STATE(wm,WIIMOTE_STATE_EXP_HANDSHAKE);
+
+	wiiuse_set_report_type(wm,NULL);
+}
+
 void wiiuse_handshake_expansion(struct wiimote_t *wm,ubyte *data,uword len)
 {
 	int id;
@@ -97,10 +107,14 @@ void wiiuse_handshake_expansion(struct wiimote_t *wm,ubyte *data,uword len)
 		case 2:
 			wm->expansion_state = 3;
 			buf = __lwp_wkspace_allocate(sizeof(ubyte)*EXP_HANDSHAKE_LEN);
-			wiiuse_read_data(wm,buf,WM_EXP_MEM_CALIBR,EXP_HANDSHAKE_LEN,wiiuse_handshake_expansion);
+			if(!wiiuse_read_data(wm,buf,WM_EXP_MEM_CALIBR,EXP_HANDSHAKE_LEN,wiiuse_handshake_expansion))
+				wiiuse_handshake_expansion_abort(wm,buf);
 			break;
 		case 3:
-			if(!data || !len) return;
+			if(!data || !len) {
+				wiiuse_handshake_expansion_abort(wm,data);
+				return;
+			}
 			id = BIG_ENDIAN_LONG(*(int*)(&data[220]));
 
 			switch(id) {
