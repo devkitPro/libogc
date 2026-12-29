@@ -8,6 +8,7 @@
 #endif
 
 #include <lwp_wkspace.inl>
+#include <ogc/lwp_watchdog.h>
 
 #include "definitions.h"
 #include "wiiuse_internal.h"
@@ -17,6 +18,8 @@
 #include "io.h"
 
 #include "motion_plus.h"
+
+#define MOTION_PLUS_START_TIMEOUT	500
 
 static void wiiuse_probe_motion_plus_check2(struct wiimote_t *wm, ubyte *data, uword len)
 {
@@ -57,10 +60,19 @@ void wiiuse_motion_plus_check(struct wiimote_t *wm,ubyte *data,uword len)
 	}
 	else
 	{
+		val = (data[3] << 16) | (data[2] << 24) | (data[4] << 8) | data[5];
+		// after a failed read, the buffer may still hold the id of a previous activation
+		if(len != 6)
+			val = 0;
+		if(val != EXP_ID_CODE_MOTION_PLUS && diff_msec(wm->motion_plus_start, gettime()) < MOTION_PLUS_START_TIMEOUT)
+		{
+			wiiuse_motion_plus_check(wm, NULL, 0);
+			return;
+		}
+
 		WIIMOTE_DISABLE_STATE(wm, WIIMOTE_STATE_EXP);
 		WIIMOTE_DISABLE_STATE(wm, WIIMOTE_STATE_EXP_FAILED);
 		WIIMOTE_DISABLE_STATE(wm, WIIMOTE_STATE_EXP_HANDSHAKE);
-		val = (data[3] << 16) | (data[2] << 24) | (data[4] << 8) | data[5];
 		if(val == EXP_ID_CODE_MOTION_PLUS)
 		{
 			/* handshake done */
@@ -72,6 +84,12 @@ void wiiuse_motion_plus_check(struct wiimote_t *wm,ubyte *data,uword len)
 			wiiuse_status(wm, NULL);
 		}
 	}
+}
+
+static void wiiuse_motion_plus_start(struct wiimote_t *wm,ubyte *data,uword len)
+{
+	wm->motion_plus_start = gettime();
+	wiiuse_motion_plus_check(wm, NULL, 0);
 }
 
 static void wiiuse_set_motion_plus_clear2(struct wiimote_t *wm,ubyte *data,uword len)
@@ -107,7 +125,7 @@ void wiiuse_set_motion_plus(struct wiimote_t *wm, int status)
 	if(status)
 	{
 		val = 0x04;
-		wiiuse_write_data(wm,WM_EXP_MOTION_PLUS_MODE,&val,1,wiiuse_motion_plus_check);
+		wiiuse_write_data(wm,WM_EXP_MOTION_PLUS_MODE,&val,1,wiiuse_motion_plus_start);
 	}
 	else
 	{

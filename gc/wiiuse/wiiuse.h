@@ -675,6 +675,7 @@ typedef struct wiimote_t {
 	WCONST ubyte event_buf[MAX_PAYLOAD];		/**< event buffer							*/
 
 	WCONST ubyte motion_plus_id[6];
+	WCONST u64 motion_plus_start;			/**< activation time of the motion plus, in ticks */
 } wiimote;
 
 #if defined(GEKKO)
