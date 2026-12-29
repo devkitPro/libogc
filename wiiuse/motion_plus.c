@@ -83,6 +83,12 @@ void wiiuse_motion_plus_check(struct wiimote_t *wm,ubyte *data,uword len)
 			wiiuse_set_ir_mode(wm);
 			wiiuse_status(wm, NULL);
 		}
+		else
+		{
+			// try again next time
+			WIIMOTE_DISABLE_STATE(wm, WIIMOTE_STATE_MPLUS_PRESENT);
+			wiiuse_status(wm, NULL);
+		}
 	}
 }
 
